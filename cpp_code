@@ -1,0 +1,131 @@
+#include <iostream>
+#include <deque>
+#include <vector>
+#include <cstdlib>
+#include <ctime>
+#include <algorithm>
+
+using namespace std;
+
+class SnakeGame {
+private:
+    int n; // Grid size
+    deque<pair<int, int>> snake; // Snake body: front is the head
+    pair<int, int> apple; // Apple position
+    vector<vector<int>> directions = {{0, 1}, {1, 0}, {0, -1}, {-1, 0}}; // right, down, left, up
+    int currentDirection = 0; // Initial direction (0 = right)
+    int growthPending = 0;
+
+    // Generate apple at a free cell
+    void generateApple() {
+        int x, y;
+        do {
+            x = rand() % n + 1;
+            y = rand() % n + 1;
+        } while (isOccupiedBySnake(x, y));
+        apple = {x, y};
+    }
+
+    // Check if snake occupies a cell
+    bool isOccupiedBySnake(int x, int y) {
+        for (const auto& segment : snake) {
+            if (segment.first == x && segment.second == y) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+public:
+    SnakeGame(int size) : n(size) {
+        snake.push_back({1, 1}); // Start at (1,1)
+        srand(time(0));
+        generateApple();
+    }
+
+    // Prevent reverse direction
+    void changeDirection(int newDirection) {
+        if ((currentDirection + 2) % 4 != newDirection) {
+            currentDirection = newDirection;
+        }
+    }
+
+    // Move one step forward
+    bool moveSnake() {
+        auto head = snake.front();
+        int newX = head.first + directions[currentDirection][0];
+        int newY = head.second + directions[currentDirection][1];
+
+        // Check for wall collision
+        if (newX < 1 || newX > n || newY < 1 || newY > n) {
+            return false;
+        }
+
+        // Check for self collision
+        if (isOccupiedBySnake(newX, newY)) {
+            return false;
+        }
+
+        snake.push_front({newX, newY});
+
+        if (newX == apple.first && newY == apple.second) {
+            growthPending++;
+            generateApple();
+        }
+
+        if (growthPending > 0) {
+            growthPending--;
+        } else {
+            snake.pop_back(); // Normal move, remove tail
+        }
+
+        return true;
+    }
+
+    // Print grid state
+    void printState() {
+        vector<vector<char>> grid(n, vector<char>(n, '.'));
+
+        for (auto& segment : snake) {
+            grid[segment.first - 1][segment.second - 1] = 'S';
+        }
+
+        grid[apple.first - 1][apple.second - 1] = 'A';
+
+    
+        for (int i = 0; i < n; ++i) {
+            for (int j = 0; j < n; ++j) {
+                cout << grid[i][j] << " ";
+            }
+            cout << endl;
+        }
+    }
+    
+    // Start game loop
+    void play() {
+        printState();
+        bool gameState = true;
+        while (gameState) {
+            cout << "Enter direction (0 = right, 1 = down, 2 = left, 3 = up, any other number = exit): ";
+            int dir;
+            cin >> dir;
+            if (dir < 0 || dir > 3) {
+                gameState = false;
+                break;
+            }
+            changeDirection(dir);
+            if (!moveSnake()) {
+                cout << "Illegal move. Game over.\n";
+                gameState = false;
+                break;
+            }
+            printState();
+        }
+    }
+};
+
+int main() {
+    SnakeGame game(5); // 5x5 grid
+    game.play();
+    return 0;
+}
